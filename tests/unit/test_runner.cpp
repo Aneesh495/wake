@@ -4,6 +4,7 @@
 #include <iostream>
 #include <cassert>
 #include <atomic>
+#include <filesystem>
 
 using namespace wake;
 
