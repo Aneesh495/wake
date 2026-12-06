@@ -2,6 +2,12 @@
 
 macro(wake_add_test test_name source_file)
     add_executable(${test_name} ${source_file})
+    # These test cases use assert() as their pass/fail signal, including in Release.
+    if(MSVC)
+        target_compile_options(${test_name} PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(${test_name} PRIVATE -UNDEBUG)
+    endif()
     target_link_libraries(${test_name} PRIVATE
         wake_runner
         wake_scenarios
