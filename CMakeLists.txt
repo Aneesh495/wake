@@ -48,3 +48,6 @@ endif()
 if(WAKE_BUILD_BENCHMARKS)
     add_subdirectory(bench)
 endif()
+
+include(GNUInstallDirs)
+install(TARGETS wake RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
