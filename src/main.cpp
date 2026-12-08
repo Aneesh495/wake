@@ -223,7 +223,10 @@ int main(int argc, char* argv[]) {
         loader.fit_into_box(pad, target_max);
         loader.voxelize_into_grid(grid, true);
 
-        wake::VtkExporter::export_vti_3d(output_vti, grid);
+        if (!wake::VtkExporter::export_vti_3d(output_vti, grid)) {
+            std::cerr << "Error: Could not export voxelized geometry to: " << output_vti << "\n";
+            return 1;
+        }
         std::cout << "[WAKE MESH] Exported voxelized geometry to: " << output_vti << "\n";
         return 0;
     }
