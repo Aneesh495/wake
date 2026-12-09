@@ -55,7 +55,11 @@ jobs:
 
       - name: Verify CLI Functionality
         run: |
-          ./build/bin/wake --version
-          ./build/bin/wake --help
-          ./build/bin/wake list
-          ./build/bin/wake run --scenario karman --steps 100 --output test_output
+          cmake --install build --config Release --prefix "$RUNNER_TEMP/wake-install"
+          cd "$RUNNER_TEMP"
+          wake="$RUNNER_TEMP/wake-install/bin/wake"
+          "$wake" --version
+          "$wake" --help
+          "$wake" list
+          "$wake" run karman --steps 100 --headless --export wake-smoke-output
+          test -s wake-smoke-output/karman_summary.json
