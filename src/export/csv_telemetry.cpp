@@ -4,6 +4,32 @@
 #include <cmath>
 
 namespace wake {
+namespace {
+
+void write_json_string(std::ostream& out, const std::string& value) {
+    constexpr char hex[] = "0123456789abcdef";
+    out << '"';
+    for (unsigned char byte : value) {
+        switch (byte) {
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
+        case '\b': out << "\\b"; break;
+        case '\f': out << "\\f"; break;
+        case '\n': out << "\\n"; break;
+        case '\r': out << "\\r"; break;
+        case '\t': out << "\\t"; break;
+        default:
+            if (byte < 0x20) {
+                out << "\\u00" << hex[byte >> 4] << hex[byte & 0xf];
+            } else {
+                out.put(static_cast<char>(byte));
+            }
+        }
+    }
+    out << '"';
+}
+
+} // namespace
 
 void TelemetryExporter::record_aero(const TelemetrySnapshot& sample) {
     aero_samples_.push_back(sample);
@@ -106,7 +132,9 @@ bool TelemetryExporter::write_summary_json(
     }
 
     out << "{\n";
-    out << "  \"simulation\": \"" << simulation_name << "\",\n";
+    out << "  \"simulation\": ";
+    write_json_string(out, simulation_name);
+    out << ",\n";
     out << "  \"total_samples\": " << aero_samples_.size() << ",\n";
     out << "  \"performance\": {\n";
     out << "    \"average_mlups\": " << avg_mlups << "\n";

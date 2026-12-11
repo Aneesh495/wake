@@ -6,6 +6,7 @@
 #include <fstream>
 #include <cassert>
 #include <cstdio>
+#include <iterator>
 
 using namespace wake;
 
@@ -104,7 +105,12 @@ void test_telemetry_exporter() {
 
     assert(exporter.write_aero_csv(csv_aero));
     assert(exporter.write_performance_csv(csv_perf));
-    assert(exporter.write_summary_json(json_summary, "KarmanVortex", 0.205f, 0.045f));
+    const std::string label = "Lab \"run\"\\branch\n\t\x01";
+    assert(exporter.write_summary_json(json_summary, label, 0.205f, 0.045f));
+    std::ifstream summary(json_summary);
+    const std::string content{std::istreambuf_iterator<char>(summary), {}};
+    assert(content.find(R"("simulation": "Lab \"run\"\\branch\n\t\u0001")") != std::string::npos);
+    summary.close();
 
     std::remove(csv_aero.c_str());
     std::remove(csv_perf.c_str());
