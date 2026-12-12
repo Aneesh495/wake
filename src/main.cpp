@@ -8,6 +8,10 @@
 #include <vector>
 #include <iomanip>
 #include <csignal>
+#include <charconv>
+#include <cmath>
+#include <stdexcept>
+#include <string_view>
 
 namespace {
 
@@ -56,6 +60,27 @@ void print_usage(const char* prog) {
               << "  " << prog << " run thermal\n"
               << "  " << prog << " list\n"
               << "  " << prog << " mesh model.obj --grid 64\n\n";
+}
+
+bool parse_count(std::string_view text, uint64_t& value) {
+    const auto* last = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), last, value);
+    return result.ec == std::errc{} && result.ptr == last;
+}
+
+bool parse_fps(const std::string& text, double& value) {
+    if (text.empty() || text.find_first_of(" \t\r\n\f\v") != std::string::npos) {
+        return false;
+    }
+    try {
+        std::size_t used = 0;
+        value = std::stod(text, &used);
+        return used == text.size() && std::isfinite(value) && value >= 0.0;
+    } catch (const std::invalid_argument&) {
+        return false;
+    } catch (const std::out_of_range&) {
+        return false;
+    }
 }
 
 std::shared_ptr<wake::SimulationRunner> g_active_runner = nullptr;
@@ -124,18 +149,32 @@ int main(int argc, char* argv[]) {
             std::string arg = argv[i];
             if ((arg == "--scenario" || arg == "-s") && i + 1 < argc) {
                 scenario_name = argv[++i];
-            } else if ((arg == "--steps" || arg == "-n") && i + 1 < argc) {
-                steps_override = std::stoull(argv[++i]);
+            } else if (arg == "--steps" || arg == "-n" ||
+                       arg == "--interval" || arg == "-i" ||
+                       arg == "--render-rate" || arg == "--fps") {
+                if (i + 1 == argc) {
+                    std::cerr << "Error: Missing value for " << arg << ".\n";
+                    return 1;
+                }
+                const std::string value = argv[++i];
+                bool valid = false;
+                if (arg == "--fps") {
+                    valid = parse_fps(value, target_fps);
+                } else if (arg == "--render-rate") {
+                    valid = parse_count(value, render_interval_override) && render_interval_override > 0;
+                } else if (arg == "--steps" || arg == "-n") {
+                    valid = parse_count(value, steps_override);
+                } else {
+                    valid = parse_count(value, interval_override);
+                }
+                if (!valid) {
+                    std::cerr << "Error: Invalid value for " << arg << ": '" << value << "'.\n";
+                    return 1;
+                }
             } else if ((arg == "--export" || arg == "--output" || arg == "-o") && i + 1 < argc) {
                 export_dir_override = argv[++i];
-            } else if ((arg == "--interval" || arg == "-i") && i + 1 < argc) {
-                interval_override = std::stoull(argv[++i]);
-            } else if (arg == "--render-rate" && i + 1 < argc) {
-                render_interval_override = std::stoull(argv[++i]);
             } else if (arg == "--headless") {
                 live_render = false;
-            } else if (arg == "--fps" && i + 1 < argc) {
-                target_fps = std::stod(argv[++i]);
             } else if (scenario_name.empty() && !arg.starts_with("-")) {
                 scenario_name = arg;
             }
