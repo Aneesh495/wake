@@ -37,3 +37,7 @@ wake_add_test(test_scenarios unit/test_scenarios.cpp)
 wake_add_test(test_runner unit/test_runner.cpp)
 wake_add_test(test_karman_vortex_shedding integration/test_karman_vortex_shedding.cpp)
 wake_add_test(test_full_pipeline integration/test_full_pipeline.cpp)
+
+add_test(NAME test_run_numeric_options
+    COMMAND ${CMAKE_COMMAND} -DWAKE=$<TARGET_FILE:wake>
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/test_run_numeric_options.cmake)
