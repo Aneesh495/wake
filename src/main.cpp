@@ -147,8 +147,18 @@ int main(int argc, char* argv[]) {
 
         for (int i = 2; i < argc; ++i) {
             std::string arg = argv[i];
-            if ((arg == "--scenario" || arg == "-s") && i + 1 < argc) {
-                scenario_name = argv[++i];
+            if (arg == "--scenario" || arg == "-s" || arg == "--export" ||
+                arg == "--output" || arg == "-o") {
+                if (i + 1 == argc || std::string_view(argv[i + 1]).empty() ||
+                    std::string_view(argv[i + 1]).starts_with("-")) {
+                    std::cerr << "Error: Missing value for " << arg << ".\n";
+                    return 1;
+                }
+                if (arg == "--scenario" || arg == "-s") {
+                    scenario_name = argv[++i];
+                } else {
+                    export_dir_override = argv[++i];
+                }
             } else if (arg == "--steps" || arg == "-n" ||
                        arg == "--interval" || arg == "-i" ||
                        arg == "--render-rate" || arg == "--fps") {
@@ -171,12 +181,16 @@ int main(int argc, char* argv[]) {
                     std::cerr << "Error: Invalid value for " << arg << ": '" << value << "'.\n";
                     return 1;
                 }
-            } else if ((arg == "--export" || arg == "--output" || arg == "-o") && i + 1 < argc) {
-                export_dir_override = argv[++i];
             } else if (arg == "--headless") {
                 live_render = false;
-            } else if (scenario_name.empty() && !arg.starts_with("-")) {
+            } else if (arg.starts_with("-")) {
+                std::cerr << "Error: Unknown run option: " << arg << ".\n";
+                return 1;
+            } else if (scenario_name.empty()) {
                 scenario_name = arg;
+            } else {
+                std::cerr << "Error: Unexpected positional argument: " << arg << ".\n";
+                return 1;
             }
         }
 
