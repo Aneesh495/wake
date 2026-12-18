@@ -46,9 +46,9 @@ $$St = \frac{f_{shed} D}{U_{\infty}} \approx 0.165 \pm 0.005$$
 
 ### 2.3 Running Scenario 1
 ```bash
-./build/bin/wake run --scenario karman --steps 4000 --output output/karman
+./build/bin/wake run karman --steps 4000 --headless --export output/karman
 python3 scripts/plot_telemetry.py --csv output/karman/telemetry.csv --out output/karman/forces.png
-python3 scripts/verify_strouhal.py --csv output/karman/telemetry.csv --re 100
+python3 scripts/verify_strouhal.py output/karman/karman_summary.json --re 100
 ```
 
 ---

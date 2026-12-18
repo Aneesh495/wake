@@ -17,20 +17,26 @@ def theoretical_strouhal_williamson(reynolds):
     Williamson (1989) universal Strouhal-Reynolds relationship
     for laminar cylinder vortex shedding (47 < Re < 180).
     """
-    if reynolds < 47.0:
-        return 0.0
+    if not 47.0 < reynolds < 180.0:
+        raise ValueError("Correlated range is 47 < Re < 180")
     return 0.2665 - (1.018 / math.sqrt(reynolds))
 
 def verify_strouhal_results(summary_json_path, reynolds=100.0, max_relative_error_pct=10.0):
-    with open(summary_json_path, 'r') as f:
+    theory_st = theoretical_strouhal_williamson(reynolds)
+    if not math.isfinite(max_relative_error_pct) or max_relative_error_pct < 0:
+        raise ValueError("Tolerance must be finite nonnegative")
+    with open(summary_json_path, encoding="utf-8") as f:
         data = json.load(f)
 
     aero = data.get('aerodynamics', {})
     sim_st = aero.get('strouhal_number', 0.0)
     sim_freq = aero.get('shedding_frequency', 0.0)
 
-    theory_st = theoretical_strouhal_williamson(reynolds)
-    rel_error = abs(sim_st - theory_st) / theory_st * 100.0 if theory_st > 0 else 0.0
+    if not math.isfinite(sim_st) or sim_st <= 0.0:
+        raise ValueError("Summary must contain a finite positive Strouhal number")
+    if not math.isfinite(sim_freq) or sim_freq < 0.0:
+        raise ValueError("Summary shedding frequency must be finite and nonnegative")
+    rel_error = abs(sim_st - theory_st) / theory_st * 100.0
 
     print("================================================================================")
     print("  WAKE CFD: Karman Vortex Shedding Strouhal Number Verification")
@@ -59,7 +65,10 @@ def main():
         print(f"Error: File not found: {args.summary_json}")
         sys.exit(1)
 
-    ok = verify_strouhal_results(args.summary_json, args.re, args.tolerance)
+    try:
+        ok = verify_strouhal_results(args.summary_json, args.re, args.tolerance)
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        parser.exit(1, f"Cannot verify summary: {error}\n")
     sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":

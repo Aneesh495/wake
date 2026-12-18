@@ -223,8 +223,8 @@ The `wake` executable exposes a modular command-line interface:
 # Plot aerodynamic drag, lift, and pitching moment time-series
 python3 scripts/plot_telemetry.py --csv output/karman/telemetry.csv --out output/karman/aero.png
 
-# Perform FFT frequency analysis and verify Strouhal shedding number
-python3 scripts/verify_strouhal.py --csv output/karman/telemetry.csv --re 100
+# Verify the Strouhal number already computed in the simulation summary
+python3 scripts/verify_strouhal.py output/karman/karman_summary.json --re 100
 
 # Open volumetric VTK ImageData (.vti) time series in ParaView
 paraview output/sphere/wake_collection.pvd
