@@ -48,6 +48,20 @@ class SummaryCLI(unittest.TestCase):
                     self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
                     self.assertIn(message, run.stderr)
 
+    def test_summary_rejects_boolean_frequency_instead_of_reporting_a_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'summary.json'
+            path.write_text(json.dumps({'aerodynamics': {
+                'strouhal_number': .1647, 'shedding_frequency': True,
+            }}), encoding='utf-8')
+            run = subprocess.run(
+                [sys.executable, ROOT / 'scripts/verify_strouhal.py', path],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+            self.assertIn('finite and nonnegative', run.stderr)
+            self.assertNotIn('Verdict:', run.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -32,9 +32,9 @@ def verify_strouhal_results(summary_json_path, reynolds=100.0, max_relative_erro
     sim_st = aero.get('strouhal_number', 0.0)
     sim_freq = aero.get('shedding_frequency', 0.0)
 
-    if not math.isfinite(sim_st) or sim_st <= 0.0:
+    if isinstance(sim_st, bool) or not math.isfinite(sim_st) or sim_st <= 0.0:
         raise ValueError("Summary must contain a finite positive Strouhal number")
-    if not math.isfinite(sim_freq) or sim_freq < 0.0:
+    if isinstance(sim_freq, bool) or not math.isfinite(sim_freq) or sim_freq < 0.0:
         raise ValueError("Summary shedding frequency must be finite and nonnegative")
     rel_error = abs(sim_st - theory_st) / theory_st * 100.0
 
