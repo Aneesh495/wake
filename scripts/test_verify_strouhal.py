@@ -48,6 +48,22 @@ class SummaryCLI(unittest.TestCase):
                     self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
                     self.assertIn(message, run.stderr)
 
+    def test_summary_requires_an_observed_positive_frequency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'summary.json'
+            for frequency in ({}, {'shedding_frequency': 0}, {'shedding_frequency': -0.03}):
+                with self.subTest(frequency=frequency):
+                    path.write_text(json.dumps({'aerodynamics': {
+                        'strouhal_number': .1647, **frequency,
+                    }}), encoding='utf-8')
+                    run = subprocess.run(
+                        [sys.executable, ROOT / 'scripts/verify_strouhal.py', path],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+                    self.assertIn('finite and positive', run.stderr)
+                    self.assertNotIn('Verdict:', run.stdout)
+
     def test_summary_rejects_boolean_frequency_instead_of_reporting_a_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'summary.json'
@@ -59,7 +75,7 @@ class SummaryCLI(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-            self.assertIn('finite and nonnegative', run.stderr)
+            self.assertIn('finite and positive', run.stderr)
             self.assertNotIn('Verdict:', run.stdout)
 
 
