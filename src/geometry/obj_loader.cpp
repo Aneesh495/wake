@@ -26,9 +26,9 @@ bool ObjLoader::load_from_string(const std::string& obj_data) {
     std::string line;
 
     while (std::getline(ss, line)) {
-        if (line.empty() || line[0] == '#') {
-            continue;
-        }
+        const auto comment = line.find('#');
+        if (comment != std::string::npos) line.erase(comment);
+        if (line.empty()) continue;
 
         std::stringstream line_stream(line);
         std::string prefix;
