@@ -67,7 +67,7 @@ def main():
 
     try:
         ok = verify_strouhal_results(args.summary_json, args.re, args.tolerance)
-    except (OSError, ValueError, TypeError, AttributeError) as error:
+    except (OSError, ValueError, TypeError, AttributeError, OverflowError) as error:
         parser.exit(1, f"Cannot verify summary: {error}\n")
     sys.exit(0 if ok else 1)
 

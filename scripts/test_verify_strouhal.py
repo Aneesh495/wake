@@ -78,6 +78,23 @@ class SummaryCLI(unittest.TestCase):
             self.assertIn('finite and positive', run.stderr)
             self.assertNotIn('Verdict:', run.stdout)
 
+    def test_unrepresentable_json_integer_is_reported_as_bad_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'summary.json'
+            for field in ('strouhal_number', 'shedding_frequency'):
+                with self.subTest(field=field):
+                    aero = {'strouhal_number': .1647, 'shedding_frequency': .03}
+                    aero[field] = 10 ** 400
+                    path.write_text(json.dumps({'aerodynamics': aero}), encoding='utf-8')
+                    run = subprocess.run(
+                        [sys.executable, ROOT / 'scripts/verify_strouhal.py', path],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(run.returncode, 1)
+                    self.assertIn('Cannot verify summary:', run.stderr)
+                    self.assertNotIn('Traceback', run.stderr)
+                    self.assertNotIn('Verdict:', run.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()
