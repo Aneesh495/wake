@@ -37,20 +37,22 @@ void StrouhalAnalyzer::compute_radix2_fft(std::vector<std::complex<real_t>>& a) 
 }
 
 real_t StrouhalAnalyzer::analyze_frequency(const std::vector<real_t>& signal, real_t dt) {
-    if (signal.size() < 16 || dt <= 0.0f) return 0.0f;
+    frequencies_.clear();
+    power_spectrum_.clear();
+    if (signal.size() < 16 || !std::isfinite(dt) || dt <= 0.0f) return 0.0f;
 
-    // Remove mean DC offset
-    real_t sum = 0.0f;
-    for (real_t v : signal) sum += v;
-    real_t mean = sum / static_cast<real_t>(signal.size());
+    // Bound the actual input first: ignored samples cannot alter its mean.
+    const std::size_t input_len = std::min<std::size_t>(4096, signal.size());
+    double sum = 0.0;
+    for (std::size_t i = 0; i < input_len; ++i) {
+        if (!std::isfinite(signal[i])) return 0.0f;
+        sum += signal[i];
+    }
+    const double mean = sum / static_cast<double>(input_len);
 
-    // Zero-pad to nearest power of 2
     std::size_t n = 1;
-    while (n < signal.size()) n <<= 1;
-    if (n > 4096) n = 4096; // Bound maximum FFT size
-
+    while (n < input_len) n <<= 1;
     std::vector<std::complex<real_t>> a(n, std::complex<real_t>(0.0f, 0.0f));
-    std::size_t input_len = std::min(n, signal.size());
 
     // Apply Hann window to eliminate spectral leakage
     for (std::size_t i = 0; i < input_len; ++i) {
@@ -80,7 +82,7 @@ real_t StrouhalAnalyzer::analyze_frequency(const std::vector<real_t>& signal, re
         }
     }
 
-    return frequencies_[peak_idx];
+    return max_power > 0.0f ? frequencies_[peak_idx] : 0.0f;
 }
 
 real_t StrouhalAnalyzer::compute_strouhal_number(real_t f_shed, real_t diameter, real_t u_inf) {
